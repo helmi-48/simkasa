@@ -135,7 +135,7 @@ function buka(judul, isi) {
   if (!terbuka) { terbuka = true; try { history.pushState({ l: 1 }, ''); } catch {} }
   $('#layar [data-aksi=tutup]').focus();
 }
-function sembunyi() { terbuka = false; $('#layar').hidden = true; $('#layar').innerHTML = ''; simpanDraf(null); }
+function sembunyi() { terbuka = false; $('#layar').hidden = true; $('#layar').innerHTML = ''; simpanDraf(null); if (muatUlang) setTimeout(() => location.reload(), 1500); }
 function tutup() { if (!terbuka) return; sembunyi(); try { if (history.state?.l) history.back(); } catch {} }
 const tutupAman = async () => { if (!draf || await tanya('Isian ini belum disimpan. Buang saja?', 'Buang', 'Lanjut mengisi')) tutup(); };
 addEventListener('popstate', e => { if (terbuka && draf) { try { history.pushState({ l: 1 }, ''); } catch {} if (!$('#tanya').open) tutupAman(); } else if (terbuka) sembunyi(); else if (menu === 'rekap' && !e.state?.r) { menu = 'beranda'; gambar(); } });
@@ -341,7 +341,13 @@ document.addEventListener('change', e => { if (e.target.id === 'i-foto') pilihFo
 document.addEventListener('submit', e => { e.preventDefault(); simpan(); });
 addEventListener('online', () => { gambar(); kirimFoto(); }); addEventListener('offline', gambar);
 
-if (!modeCoba) navigator.serviceWorker?.register('sw.js').catch(() => {});
+// Begitu versi baru terpasang lengkap, halaman dimuat ulang sendiri, kecuali sedang ada isian terbuka.
+let muatUlang = false;
+if (!modeCoba && navigator.serviceWorker) {
+  const lama = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!lama || muatUlang) return; muatUlang = true; if (!terbuka) location.reload(); });
+  navigator.serviceWorker.register('sw.js').then(d => document.addEventListener('visibilitychange', () => { if (!document.hidden) d.update().catch(() => {}); })).catch(() => {});
+}
 let sudah = false;
 const terima_ = s => { S = s; gambar(); if (S.tahap === 'siap' && !sudah) { sudah = true; setTimeout(kirimFoto, 2500); if (modeCoba) queueMicrotask(pulihDraf); else setTimeout(pulihDraf, 600); } };
 mulai(terima_, pesan).then(a => { api = a; }).catch(() => { S = { tahap: 'butuhInternet' }; gambar(); });
