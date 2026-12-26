@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>SIMKASA Kebun Sawit</title>
+<meta name="claude:search" content="Aplikasi catatan kebun sawit untuk HP. Mencatat panen dan penjualan TBS, biaya kebun, dan hutang ke toko, lalu menghitung laba tahunan dan sisa hutang. Tampilan hijau tua dengan gambar tandan sawit dan tombol catat jingga.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12382a">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#14201a;--sub:#53625a;--line:#d5ddd8;--field:#f1f5f2;--deep:#12382a;--on:#fff;--onsub:#bcd3c7;--act:#c93a08;--act2:#c93a08;--bad:#b3180c;--warn:#fff0c9;--warnink:#553a00;--good:#17633f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1611;--ink:#eaf2ed;--sub:#a3b5ab;--line:#2b3b33;--field:#17241d;--deep:#12382a;--act2:#ff8a57;--bad:#ff9384;--warn:#3d2f0b;--warnink:#ffe2a1;--good:#79d3a4}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1611;--ink:#eaf2ed;--sub:#a3b5ab;--line:#2b3b33;--field:#17241d;--act2:#ff8a57;--bad:#ff9384;--warn:#3d2f0b;--warnink:#ffe2a1;--good:#79d3a4}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Roboto,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:48px}
+:focus-visible{outline:3px solid var(--act2);outline-offset:2px}h1,h2,p{margin:0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+header{background:var(--deep);color:var(--on);padding:calc(8px + env(safe-area-inset-top)) max(16px,calc(50vw - 340px)) 8px;display:flex;align-items:center;gap:12px}
+header h1{font-size:19px;flex:1}header small{font-size:14px;color:var(--onsub)}header button{padding:0 4px;font-weight:600}
+main{padding:0 max(16px,calc(50vw - 340px)) calc(170px + env(safe-area-inset-bottom))}
+.pita{background:var(--warn);color:var(--warnink);margin:0 calc(-1*max(16px,calc(50vw - 340px)));padding:10px max(16px,calc(50vw - 340px));font-size:15px}
+.hero{background:var(--deep);color:var(--on);margin:0 calc(-1*max(16px,calc(50vw - 340px)));padding:14px max(16px,calc(50vw - 340px)) 26px;position:relative;overflow:hidden}
+.hero>*{position:relative}.hero svg{position:absolute;right:-70px;bottom:-96px;width:270px}
+.thn{display:flex;align-items:center;gap:4px;margin-left:-14px}.thn button{width:48px;font-size:26px}.thn b{font-size:18px}
+.hero .besar{font-size:clamp(34px,10.5vw,50px);font-weight:800;line-height:1.1;letter-spacing:-.02em;margin:2px 0 74px;text-shadow:0 0 12px var(--deep)}
+.hero dl{margin:0;display:grid;gap:6px;max-width:56%}.hero dt{color:var(--onsub);font-size:15px}.hero dd{margin:0 0 4px;font-weight:700;font-size:19px}
+.fakta{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.fakta div{padding:16px 0;border-bottom:1px solid var(--line)}.fakta .penuh{grid-column:1/-1}
+.fakta span{display:block;color:var(--sub);font-size:15px}.fakta b{font-size:20px}.fakta .penuh b{font-size:30px;color:var(--act2)}
+h2{font-size:22px;margin:24px 0 4px}.ket{color:var(--sub);font-size:15px}
+.daftar button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
+.daftar b{font-size:18px}.daftar b:nth-child(2){text-align:right}.daftar span{color:var(--sub);font-size:15px}.daftar span:nth-child(4){text-align:right}.tunda{color:var(--act2)!important;font-weight:600}
+.kosong{padding:34px 0;color:var(--sub);max-width:34ch}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:0 max(4px,calc(50vw - 340px)) env(safe-area-inset-bottom);z-index:2}
+nav button{min-height:60px;font-size:16px;color:var(--sub);border-top:4px solid transparent}nav [aria-current]{color:var(--ink);font-weight:700;border-color:var(--act2)}
+#catat{position:fixed;right:max(16px,calc(50vw - 340px));bottom:calc(76px + env(safe-area-inset-bottom));background:var(--act);color:#fff;font-weight:700;font-size:20px;min-height:60px;padding:0 26px;border-radius:30px;box-shadow:0 4px 14px #0005;z-index:2}
+.utama{background:var(--act);color:#fff;font-weight:700;font-size:19px;min-height:58px;border-radius:12px;padding:0 20px;width:100%}
+.biasa{background:var(--field);font-weight:600;border-radius:12px;padding:0 18px;min-height:54px;width:100%}.hapus{color:var(--bad)}
+.layar{position:fixed;inset:0;background:var(--bg);z-index:5;overflow-y:auto;overscroll-behavior:contain}
+.layar .atas{position:sticky;top:0;background:var(--deep);color:var(--on);display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) max(16px,calc(50vw - 340px)) 6px;z-index:1}.atas h2{margin:0;font-size:20px}.atas button{font-weight:600}
+form,.isi{padding:16px max(16px,calc(50vw - 340px)) calc(32px + env(safe-area-inset-bottom));display:grid;gap:16px}
+.f{display:grid;gap:6px}.f>span,legend{font-weight:600;padding:0}.f small,.f .ket{color:var(--sub);font-size:15px}
+input,select,textarea{width:100%;min-height:54px;border:2px solid var(--line);border-radius:10px;background:var(--field);padding:10px 14px;font-size:20px}textarea{min-height:80px}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:14px}fieldset{border:0;margin:0;padding:0}legend{margin-bottom:8px}
+.pil{display:flex;flex-wrap:wrap;gap:8px}.pil label{position:relative}.pil input{position:absolute;inset:0;opacity:0;min-height:0;height:100%}.pil span{display:block;padding:12px 16px;border:2px solid var(--line);border-radius:10px;background:var(--field)}.pil :checked+span{background:var(--deep);border-color:var(--deep);color:#fff;font-weight:700}.pil :focus-visible+span{outline:3px solid var(--act2);outline-offset:2px}
+.hit{background:var(--field);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:6px 12px}.hit b{text-align:right}.hit .akhir{font-size:22px;font-weight:800}.hit p{grid-column:1/-1;font-size:16px}.cocok{color:var(--good);font-weight:600}.beda,.salah{color:var(--bad);font-weight:600}
+.pilih button{background:var(--field);border-radius:14px;padding:18px;text-align:left;display:block}.pilih b{font-size:21px;display:block}
+dialog{border:0;border-radius:16px;padding:22px;max-width:min(400px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}dialog p{margin-bottom:18px;font-size:18px}dialog div{display:grid;gap:10px}
+#pesan{position:fixed;left:16px;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));margin:auto;max-width:480px;background:var(--ink);color:var(--bg);padding:14px 18px;border-radius:12px;z-index:9}
+</style></head><body>
+<header><h1 id="judul">SIMKASA</h1><small id="status" role="status"></small><button id="atur" hidden>Atur</button></header>
+<main id="isi"><p class="kosong">Membuka catatan…</p></main>
+<button id="catat" hidden>+ Catat</button>
+<nav id="menu" hidden><button data-m="beranda">Beranda</button><button data-m="panen">Panen</button><button data-m="biaya">Biaya</button><button data-m="hutang">Hutang</button></nav>
+<section class="layar" id="layar" role="dialog" aria-modal="true" aria-labelledby="jl" hidden></section>
+<dialog id="tanya"><p></p><div><button class="utama" value="ya"></button><button class="biasa" value="tidak"></button></div></dialog>
+<div id="pesan" role="alert" hidden></div>
+<script type="module" src="app.js"></script>
+</body></html>
