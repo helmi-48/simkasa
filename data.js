@@ -64,6 +64,7 @@ async function awan(ubah, galat) {
   return {
     masuk: () => U.signInWithPopup(auth, new U.GoogleAuthProvider()),
     keluar: () => U.signOut(auth),
+    token: () => auth.currentUser.getIdToken(),
     tambah(k, v, id) { F.setDoc(id ? F.doc(akar, k, id) : F.doc(F.collection(akar, k)), { ...v, hapus: false, oleh: s.email, dibuat: Date.now() }).catch(tolak); },
     ubah(k, id, v) { F.updateDoc(F.doc(akar, k, id), { ...v, diubahOleh: s.email, diubah: Date.now() }).catch(tolak); },
     kebun(v) { F.setDoc(akar, s.kebun ? v : { ...v, pemilik: s.email }, { merge: true }).catch(tolak); }

@@ -1,13 +1,15 @@
 // Semua rumus ada di sini. Total tidak pernah disimpan, selalu dihitung dari catatan.
 export const aktif = l => l.filter(x => !x.hapus);
 export const jual = p => (p.berat || 0) * (p.harga || 0);
-export const terima = p => jual(p) - (p.potongan || 0);
+export const terima = p => jual(p) - (p.potongan || 0) - (p.om || 0);
 export const jumlahHutang = h => h.jenis === 'pinjam' ? (h.banyak || 1) * (h.satuan || 0) : (h.jumlah || 0);
 // Pinjaman untuk kebun adalah biaya pada hari belanja; cicilannya bukan biaya.
 export const biayaSemua = d => [
   ...aktif(d.biaya).map(b => ({ ...b, dari: 'biaya' })),
   ...aktif(d.hutang).filter(h => h.jenis === 'pinjam' && h.untuk === 'kebun')
-    .map(h => ({ id: h.id, tanggal: h.tanggal, dibuat: h.dibuat, tunda: h.tunda, kategori: h.kategori, jumlah: jumlahHutang(h), ket: h.ket, dari: 'hutang' }))
+    .map(h => ({ id: h.id, tanggal: h.tanggal, dibuat: h.dibuat, tunda: h.tunda, kategori: h.kategori, jumlah: jumlahHutang(h), ket: h.ket, dari: 'hutang' })),
+  // Om dipotong toko dari penjualan dan tidak mengurangi bon, jadi dihitung sebagai biaya.
+  ...aktif(d.panen).filter(p => p.om).map(p => ({ id: p.id, tanggal: p.tanggal, dibuat: p.dibuat, tunda: p.tunda, kategori: 'om', jumlah: p.om, panenId: p.id, ket: 'Dipotong di nota', dari: 'panen' }))
 ];
 export const sisaHutang = d =>
   aktif(d.hutang).reduce((s, h) => s + (h.jenis === 'pinjam' ? 1 : -1) * jumlahHutang(h), 0)
