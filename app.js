@@ -68,9 +68,9 @@ const H = {
       <div><span>Panen berikutnya</span><b>${nanti ? tgl(nanti, { day: 'numeric', month: 'long' }) : 'Belum ada'}</b>${nanti && nanti < kini ? '<span class="salah">Sudah lewat</span>' : ''}</div>
     </div>
     ${belumSelesai(S).length ? `<h2>Pekerjaan terdekat</h2>${daftar(belumSelesai(S).slice(0, 3), barisJadwal)}` : ''}
-    ${perluCadang() ? `<div class="catatan"><p style="margin-bottom:10px">${cadang ? `Cadangan terakhir dari perangkat ini ${tgl(cadang)}.` : 'Data belum pernah dicadangkan dari perangkat ini.'}</p><button class="biasa" data-aksi="unduh">Unduh cadangan Excel</button></div>` : ''}
     ${g.length > 1 ? grafikBerat(g, `Berat ${g.length} panen terakhir (kg)`) : p.length ? '' : '<p class="kosong">Belum ada catatan. Ketuk Panen di atas untuk memulai dari panen terakhir.</p>'}
-    ${p.length ? '<p style="padding-top:18px"><button class="biasa" data-m="rekap">Lihat rekap tahun ini</button></p>' : ''}`;
+    ${p.length ? '<p style="padding-top:18px"><button class="biasa" data-m="rekap">Lihat rekap tahun ini</button></p>' : ''}
+    ${perluCadang() ? `<div class="catatan"><p style="margin-bottom:10px">${cadang ? `Cadangan terakhir dari perangkat ini ${tgl(cadang)}.` : 'Data belum pernah dicadangkan dari perangkat ini.'}</p><button class="biasa" data-aksi="unduh">Unduh cadangan Excel</button></div>` : ''}`;
   },
   panen: () => `<h2>Panen</h2>${daftar(aktif(S.panen).sort(baru), barisPanen, 'Belum ada panen. Ketuk + Catat panen, nota bisa diisi belakangan.')}`,
   biaya: () => `<h2>Biaya kebun</h2><p class="ket">Belanja kebun yang dihutang ke toko ikut tampil di sini.</p>${daftar(biayaSemua(S).sort(baru), barisBiaya, 'Belum ada biaya.')}`,
