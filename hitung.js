@@ -22,3 +22,25 @@ export const ringkas = (d, tahun) => {
 export const isoLokal = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 export const tambahHari = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoLokal(new Date(y, m - 1, d + n)); };
 export const angka = s => { const x = String(s ?? '').replace(/\D/g, ''); return x ? Number(x) : null; };
+const hariKe = iso => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const urut = (a, b) => a.tanggal.localeCompare(b.tanggal) || (a.dibuat || 0) - (b.dibuat || 0);
+export const rekap = (d, tahun) => {
+  const di = x => x.tanggal.startsWith(tahun + '-'), jml = (l, f) => l.reduce((s, x) => s + f(x), 0);
+  const semua = aktif(d.panen).sort(urut).map((p, i, l) => ({ ...p, jarak: i ? hariKe(p.tanggal) - hariKe(l[i - 1].tanggal) : null, sebelum: l[i - 1]?.tanggal }));
+  const panen = semua.filter(di), timbang = panen.filter(p => p.berat), biaya = biayaSemua(d).filter(di);
+  const berat = jml(timbang, p => p.berat), masuk = jml(timbang, jual);
+  const bulan = [...new Set([...panen, ...biaya].map(x => x.tanggal.slice(0, 7)))].sort().map(b => {
+    const p = panen.filter(x => x.tanggal.startsWith(b)), k = jml(biaya.filter(x => x.tanggal.startsWith(b)), x => x.jumlah), m = jml(p, jual);
+    return { bulan: b, kali: p.length, berat: jml(p, x => x.berat || 0), masuk: m, keluar: k, hasil: m - k };
+  });
+  const kategori = Object.entries(biaya.reduce((o, b) => { const k = b.kategori || 'lain'; o[k] = (o[k] || 0) + b.jumlah; return o; }, {})).sort((a, b) => b[1] - a[1]);
+  let sisa = 0;
+  const mutasi = [...aktif(d.hutang).map(h => ({ ...h, ubah: (h.jenis === 'pinjam' ? 1 : -1) * jumlahHutang(h) })),
+    ...aktif(d.panen).filter(p => p.potongan).map(p => ({ ...p, jenis: 'nota', ubah: -p.potongan }))].sort(urut).map(x => ({ ...x, sisa: sisa += x.ubah }));
+  const harga = [...timbang].sort((a, b) => a.harga - b.harga), kg = [...timbang].sort((a, b) => a.berat - b.berat);
+  return { panen, bulan, kategori, berat, masuk, keluar: jml(biaya, b => b.jumlah), kali: timbang.length,
+    potongan: jml(timbang, p => p.potongan || 0), hargaRata: berat ? masuk / berat : 0, beratRata: timbang.length ? berat / timbang.length : 0,
+    murah: harga[0], mahal: harga.at(-1), ringan: kg[0], berat1: kg.at(-1),
+    mutasi: mutasi.filter(di), saldoAwal: mutasi.filter(x => x.tanggal < tahun + '-01-01').at(-1)?.sisa || 0,
+    renggang: panen.filter(p => p.jarak > (d.kebun?.jarak || 14) * 1.5) };
+};
