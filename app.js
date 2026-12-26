@@ -61,7 +61,7 @@ const H = {
     const nanti = t && tambahHari(t.tanggal, S.kebun.jarak || 14);
     const g = p.filter(x => x.berat).slice(0, 8).reverse();
     return `<section class="hero">${lambang}<div class="thn"><button data-thn="-1" aria-label="Tahun sebelumnya">‹</button><b>${r.laba < 0 ? 'Rugi' : 'Laba'} tahun ${tahun}</b><button data-thn="1" aria-label="Tahun berikutnya" ${tahun >= new Date().getFullYear() ? 'hidden' : ''}>›</button></div>
-      <p class="besar">${rp(r.laba)}</p><dl><div><dt>Hasil ${r.kali} kali panen</dt><dd>${rp(r.masuk)}</dd></div><div><dt>Biaya kebun</dt><dd>${rp(r.keluar)}</dd></div></dl></section>
+      <p class="besar">${rp(r.laba)}</p><dl><div><dt>Hasil ${r.kali} kali panen${r.belum ? `, ${r.belum} belum ditimbang` : ''}</dt><dd>${rp(r.masuk)}</dd></div><div><dt>Biaya kebun</dt><dd>${rp(r.keluar)}</dd></div></dl></section>
     <h2>Catat baru</h2><div class="catatbaru">${[['panen', 'Panen'], ['biaya', 'Biaya'], ['hutang', 'Hutang'], ['jadwal', 'Jadwal']].map(([k, t]) => `<button data-baru="${k}">${IKON[k]}${t}</button>`).join('')}</div>
     <div class="fakta"><div class="penuh"><span>Sisa hutang ke toko</span><b>${rp(sisaHutang(S))}</b></div>
       <div><span>Panen terakhir</span><b>${t ? tgl(t.tanggal, { day: 'numeric', month: 'long' }) : 'Belum ada'}</b></div>
@@ -100,7 +100,7 @@ const H = {
     ${r.kategori.length ? `<figure class="grafik"><figcaption>Biaya paling besar</figcaption>${banding(r.kategori.map(([k, n]) => [KAT[k] || 'Lainnya', n]), rp)}</figure>` : ''}
     ${r.renggang.length ? `<p class="catatan">Mungkin ada nota yang belum dicatat: ${r.renggang.map(p => `${tgl(p.sebelum, hb)} ke ${tgl(p.tanggal, hb)}`).join(', ')}.</p>` : ''}
     <h2>Angka lengkap</h2>
-    ${lipat('angka', 'Ringkasan setahun', fakta([['Total berat', ribu(r.berat) + ' kg', `${r.kali} kali panen`], ['Per hektar', ribu(r.berat / (S.kebun.luas || 1)) + ' kg'], ['Rata-rata panen', ribu(r.beratRata) + ' kg'], ['Harga rata-rata', rp(r.hargaRata) + '/kg'], ['Penjualan di nota', rp(r.kotor)], ['Ongkos mobil', rp(r.ongkos)], ['Angsuran di nota', rp(r.potongan)], ['Sisa hutang', rp(sisaHutang(S)), 'saat ini'], ...(r.kali > 1 ? [['Harga tertinggi', rp(r.mahal.harga), tgl(r.mahal.tanggal, hb)], ['Harga terendah', rp(r.murah.harga), tgl(r.murah.tanggal, hb)], ['Panen terberat', ribu(r.berat1.berat) + ' kg', tgl(r.berat1.tanggal, hb)], ['Panen teringan', ribu(r.ringan.berat) + ' kg', tgl(r.ringan.tanggal, hb)]] : [])]))}
+    ${lipat('angka', 'Ringkasan setahun', fakta([['Total berat', ribu(r.berat) + ' kg', `${r.kali} kali panen`], ['Per hektar', ribu(r.berat / (S.kebun.luas || 1)) + ' kg'], ['Rata-rata panen', ribu(r.beratRata) + ' kg'], ['Harga rata-rata', rp(r.hargaRata) + '/kg'], ['Penjualan di nota', rp(r.kotor)], ['Ongkos mobil', rp(r.ongkos)], ['Angsuran tercatat', rp(r.potongan), 'di kolom Angsuran hutang'], ['Sisa hutang', rp(sisaHutang(S)), 'saat ini'], ...(r.kali > 1 ? [['Harga tertinggi', rp(r.mahal.harga), tgl(r.mahal.tanggal, hb)], ['Harga terendah', rp(r.murah.harga), tgl(r.murah.tanggal, hb)], ['Panen terberat', ribu(r.berat1.berat) + ' kg', tgl(r.berat1.tanggal, hb)], ['Panen teringan', ribu(r.ringan.berat) + ' kg', tgl(r.ringan.tanggal, hb)]] : [])]))}
     ${lipat('bulan', 'Per bulan', `<p class="ket">Dalam rupiah. Panen sudah dikurangi ongkos mobil.</p><div class="geser">${tabel(['Bulan', 'Panen', 'Biaya', 'Sisa'], r.bulan.map(b => tr([nm(b.bulan), ribu(b.masuk), ribu(b.keluar), (b.hasil < 0 ? '−' : '') + ribu(Math.abs(b.hasil))], b.kali ? `${b.kali} kali panen, ${ribu(b.berat)} kg` : 'Tidak ada panen')).join(''), ['Total', ribu(r.masuk), ribu(r.keluar), (r.masuk < r.keluar ? '−' : '') + ribu(Math.abs(r.masuk - r.keluar))])}</div>`)}
     ${lipat('panen', 'Per panen', r.panen.length ? '<div class="geser">' + tabel(['Tanggal', 'Kg', 'Harga', 'Penjualan'], r.panen.map(p => { const k = biayaSemua(S).filter(b => b.panenId === p.id).reduce((s, b) => s + b.jumlah, 0);
       return tr([tgl(p.tanggal, hb), p.berat ? ribu(p.berat) : '–', p.harga ? ribu(p.harga) : '–', p.berat ? ribu(jual(p)) : 'Belum'], [p.jarak != null && `${p.jarak} hari dari panen sebelumnya`, p.tandan && `${ribu(p.tandan)} tandan`, p.potongan && `Angsuran ${rp(p.potongan)}`, p.om && `Ongkos mobil ${rp(p.om)}`, (p.potongan || p.om) && `Diterima ${rp(terima(p))}`, k && `Biaya panen ${rp(k)}`, esc(p.ket)].filter(Boolean).join('. ')); }).join(''), ['Total', ribu(r.berat), ribu(r.hargaRata), ribu(r.kotor)]) + '</div>' : '<p class="kosong">Belum ada panen.</p>')}
@@ -128,17 +128,19 @@ function gambar() {
 }
 
 /* ---------- layar isian ---------- */
-let terbuka = false;
+let terbuka = false, kotor = false; // kotor: ada isian yang belum disimpan
 function buka(judul, isi) {
+  kotor = false;
   $('#layar').innerHTML = `<div class="atas"><h2 id="jl">${judul}</h2><button data-aksi="tutup">Tutup</button></div>${isi}`;
   $('#layar').hidden = false; $('#layar').scrollTop = 0;
   if (!terbuka) { terbuka = true; try { history.pushState({ l: 1 }, ''); } catch {} }
   $('#layar [data-aksi=tutup]').focus();
 }
-function sembunyi() { terbuka = false; $('#layar').hidden = true; $('#layar').innerHTML = ''; simpanDraf(null); if (muatUlang) setTimeout(() => location.reload(), 1500); }
+function sembunyi() { terbuka = kotor = false; $('#layar').hidden = true; $('#layar').innerHTML = ''; simpanDraf(null); if (muatUlang) setTimeout(() => location.reload(), 1500); }
 function tutup() { if (!terbuka) return; sembunyi(); try { if (history.state?.l) history.back(); } catch {} }
-const tutupAman = async () => { if (!draf || await tanya('Isian ini belum disimpan. Buang saja?', 'Buang', 'Lanjut mengisi')) tutup(); };
-addEventListener('popstate', e => { if (terbuka && draf) { try { history.pushState({ l: 1 }, ''); } catch {} if (!$('#tanya').open) tutupAman(); } else if (terbuka) sembunyi(); else if (menu === 'rekap' && !e.state?.r) { menu = 'beranda'; gambar(); } });
+const lepas = async () => !kotor || tanya('Perubahan di catatan ini belum disimpan. Lanjut tanpa menyimpan?', 'Lanjut', 'Kembali');
+const tutupAman = async () => { if (!kotor || await tanya('Isian ini belum disimpan. Buang saja?', 'Buang', 'Lanjut mengisi')) tutup(); };
+addEventListener('popstate', e => { if (terbuka && kotor) { try { history.pushState({ l: 1 }, ''); } catch {} if (!$('#tanya').open) tutupAman(); } else if (terbuka) sembunyi(); else if (menu === 'rekap' && !e.state?.r) { menu = 'beranda'; gambar(); } });
 function simpanDraf(d) { draf = d; try { d ? localStorage.setItem('simkasa-draf', JSON.stringify(d)) : localStorage.removeItem('simkasa-draf'); } catch {} }
 
 const teks = (n, l, v, o = '', p = '') => `<label class="f"><span>${l}</span>${p ? `<small>${p}</small>` : ''}<input id="i-${n}" name="${n}" value="${esc(v)}" ${o}></label>`;
@@ -170,11 +172,11 @@ const F = {
       $('#hit').hidden = !ada;
       $('#hit').innerHTML = `<span>Penjualan</span><b>${rp(jual(d))}</b>${d.om ? `<span>Ongkos mobil</span><b>−${rp(d.om)}</b>` : ''}${d.potongan ? `<span>Angsuran hutang</span><b>−${rp(d.potongan)}</b>` : ''}<span class="akhir">Diterima</span><b class="akhir">${rp(t)}</b>${d.nota != null ? (Math.abs(d.nota - t) < 1000 ? `<p class="cocok">Cocok dengan nota${d.nota === t ? '' : ' (toko membulatkan)'}.</p>` : `<p class="beda">Berbeda ${rp(Math.abs(d.nota - t))} dari nota. Coba periksa angkanya satu per satu.</p>`) : ''}`;
     },
-    salah: d => !!d.berat !== !!d.harga ? 'Isi berat dan harga dua-duanya.' : (d.potongan || d.om || d.nota) && !d.berat ? 'Isi berat dan harga dulu.' : terima(d) < 0 ? 'Potongan lebih besar dari penjualan.' : '',
+    salah: d => !!d.berat !== !!d.harga ? 'Isi berat dan harga dua-duanya.' : (d.potongan || d.om || d.nota) && !d.berat ? 'Isi berat dan harga dulu.' : terima(d) < 0 ? 'Ongkos mobil dan angsuran melebihi penjualan. Periksa angkanya.' : '',
     async cek(d, x) {
       if (!x.id && aktif(S.panen).some(p => p.tanggal === d.tanggal) && !await tanya(`Sudah ada catatan panen tanggal ${tgl(d.tanggal)}. Tetap buat yang baru?`, 'Buat baru')) return false;
       const sisa = sisaHutang(S) + (x.potongan || 0);
-      return !(d.potongan > sisa) || tanya(`Potongan ${rp(d.potongan)} lebih besar dari sisa hutang yang tercatat, ${rp(sisa)}. Mungkin ada hutang lama yang belum dicatat.`, 'Tetap simpan', 'Periksa lagi');
+      return !(d.potongan > sisa) || tanya(`Angsuran ${rp(d.potongan)} lebih besar dari sisa hutang yang tercatat, ${rp(sisa)}. Mungkin ada hutang lama yang belum dicatat.`, 'Tetap simpan', 'Periksa lagi');
     }
   },
   biaya: {
@@ -191,7 +193,7 @@ const F = {
     isi: x => `${pil('jenis', 'Jenis', { pinjam: 'Berhutang', bayar: 'Membayar' }, x.jenis || 'pinjam')}
       <div id="hp" class="f" style="gap:16px">${pil('untuk', 'Untuk apa?', UNTUK, x.untuk || 'kebun')}<p class="ket" id="hk"></p><div id="hkat">${pil('kategori', 'Jenis barang', { pupuk: 'Pupuk', herbisida: 'Herbisida', alat: 'Alat', lain: 'Lainnya' }, x.kategori || 'pupuk')}</div>
       <div class="dua">${uang('banyak', 'Banyaknya', x.banyak ?? 1)}${uang('satuan', 'Harga satuan', x.satuan)}</div></div>
-      <div id="hb">${uang('jumlah', 'Jumlah dibayar (Rp)', x.jumlah)}<p class="ket">Potongan di nota panen sudah mengurangi hutang sendiri. Jangan dicatat lagi di sini.</p></div>
+      <div id="hb">${uang('jumlah', 'Jumlah dibayar (Rp)', x.jumlah)}<p class="ket">Angsuran di nota panen sudah mengurangi hutang sendiri. Jangan dicatat lagi di sini.</p></div>
       <div class="hit" id="hit" aria-live="polite"></div>${hari(x.tanggal)}${teks('ket', 'Nama barang atau keterangan', x.ket, 'placeholder="Contoh: pupuk TSP"')}`,
     baca: v => v.jenis === 'bayar'
       ? { jenis: 'bayar', tanggal: v.tanggal, jumlah: angka(v.jumlah), untuk: null, kategori: null, banyak: null, satuan: null, ket: v.ket.trim() }
@@ -245,7 +247,7 @@ function pulihDraf() {
   if (!x) return simpanDraf(null);
   isian(d.k, x);
   for (const e of $('#layar form').elements) if (e.name in d.v) e.type === 'radio' ? e.checked = e.value === d.v[e.name] : e.value = d.v[e.name];
-  F[d.k].hidup(F[d.k].baca(nilai())); simpanDraf(d); pesan('Isian yang belum disimpan dibuka lagi.');
+  F[d.k].hidup(F[d.k].baca(nilai())); simpanDraf(d); kotor = true; pesan('Isian yang belum disimpan dibuka lagi.');
 }
 function pengaturan() {
   const k = S.kebun || {}, boleh = S.pemilik || S.tahap === 'kebunBaru';
@@ -270,7 +272,13 @@ function simpanKebun(v) {
 }
 function gagal(t) { $('#salah').textContent = t; $('#salah').hidden = false; $('#salah').scrollIntoView({ block: 'center' }); }
 
+let menyimpan = false; // mencegah catatan ganda bila Simpan tertekan dua kali
 async function simpan() {
+  if (menyimpan || !terbuka) return;
+  menyimpan = true;
+  try { await prosesSimpan(); } finally { menyimpan = false; }
+}
+async function prosesSimpan() {
   const v = nilai(); if (kini.k === 'kebun') return simpanKebun(v);
   const { k, x } = kini, d = F[k].baca(v);
   const s = !/^\d{4}-\d\d-\d\d$/.test(d.tanggal) ? 'Isi tanggalnya.' : !F[k].nanti && d.tanggal > isoLokal() ? 'Tanggalnya belum terjadi.' : F[k].salah(d);
@@ -308,8 +316,8 @@ const AKSI = {
     gambar(); pesan(`${n} diunduh. Pindahkan ke Google Drive supaya aman.`);
   },
   selesai() { $('#i-selesai').value = isoLokal(); simpan(); },
-  biayaKerja() { const j = kini.x; simpanDraf(null); isian('biaya', { kerja: { pupuk: 'pupuk', semprot: 'semprot', hama: 'semprot', lain: 'lain' }[j.jenis] || 'bersih', tanggal: j.selesai || isoLokal(), ket: j.jenis === 'lain' ? j.ket : JADWAL[j.jenis] }); },
-  biayaPanen: () => { const p = kini.x; simpanDraf(null); isian('biaya', { panenId: p.id, tanggal: p.tanggal }); }
+  async biayaKerja() { if (!await lepas()) return; const j = kini.x; simpanDraf(null); isian('biaya', { kerja: { pupuk: 'pupuk', semprot: 'semprot', hama: 'semprot', lain: 'lain' }[j.jenis] || 'bersih', tanggal: j.selesai || isoLokal(), ket: j.jenis === 'lain' ? j.ket : JADWAL[j.jenis] }); },
+  biayaPanen: async () => { if (!await lepas()) return; const p = kini.x; simpanDraf(null); isian('biaya', { panenId: p.id, tanggal: p.tanggal }); }
 };
 document.addEventListener('toggle', e => { const d = e.target.dataset?.rinci; if (d) e.target.open ? rinci.add(d) : rinci.delete(d); }, true);
 document.addEventListener('click', e => {
@@ -319,7 +327,7 @@ document.addEventListener('click', e => {
   if (d.m) { menu = d.m; for (const k in pilihan) delete pilihan[k]; if (menu === 'rekap') try { history.pushState({ r: 1 }, ''); } catch {} gambar(); scrollTo(0, 0); }
   else if (b.id === 'catat') isian(menu); else if (b.id === 'atur') pengaturan();
   else if (d.hari) { const e = $('#i-tanggal'); e.value = tambahHari(isoLokal(), Number(d.hari)); e.dispatchEvent(new Event('input', { bubbles: true })); }
-  else if (d.ukuran) { ukuran(d.ukuran); pengaturan(); }
+  else if (d.ukuran) { ukuran(d.ukuran); document.querySelectorAll('[data-ukuran]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
   else if (d.thn) { for (const k in pilihan) delete pilihan[k]; tahun += Number(d.thn); gambar(); }
   else if (d.buka) { const x = S[d.buka].find(y => y.id === d.id); if (x) isian(d.buka, x); }
   else if (d.baru) isian(d.baru);
@@ -334,11 +342,13 @@ document.addEventListener('input', e => {
     let i = t.value.length, n = 0; while (i > 0 && n < kanan) if (/\d/.test(t.value[--i])) n++;
     t.setSelectionRange(i, i);
   }
-  $('#salah').hidden = true;
+  $('#salah').hidden = true; kotor = true;
   if (kini.k !== 'kebun') { const v = nilai(); F[kini.k].hidup(F[kini.k].baca(v)); simpanDraf({ k: kini.k, id: kini.x.id, v }); }
 });
 document.addEventListener('change', e => { if (e.target.id === 'i-foto') pilihFoto(e.target.files[0]); });
 document.addEventListener('submit', e => { e.preventDefault(); simpan(); });
+let tahunIni = new Date().getFullYear();
+document.addEventListener('visibilitychange', () => { const t = new Date().getFullYear(); if (!document.hidden) { if (t !== tahunIni) { if (tahun === tahunIni) tahun = t; tahunIni = t; } gambar(); kirimFoto(); } });
 addEventListener('online', () => { gambar(); kirimFoto(); }); addEventListener('offline', gambar);
 
 // Begitu versi baru terpasang lengkap, halaman dimuat ulang sendiri, kecuali sedang ada isian terbuka.

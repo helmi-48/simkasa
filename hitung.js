@@ -19,7 +19,7 @@ export const ringkas = (d, tahun) => {
   const p = aktif(d.panen).filter(di);
   const masuk = p.reduce((s, x) => s + bersih(x), 0);
   const keluar = biayaSemua(d).filter(di).reduce((s, x) => s + x.jumlah, 0);
-  return { masuk, keluar, laba: masuk - keluar, berat: p.reduce((s, x) => s + (x.berat || 0), 0), kali: p.length };
+  return { masuk, keluar, laba: masuk - keluar, berat: p.reduce((s, x) => s + (x.berat || 0), 0), kali: p.filter(x => x.berat).length, belum: p.filter(x => !x.berat).length };
 };
 export const isoLokal = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 export const tambahHari = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoLokal(new Date(y, m - 1, d + n)); };
