@@ -1,5 +1,6 @@
-import { mulai, modeCoba } from './data.js';
-import { aktif, jual, terima, jumlahHutang, biayaSemua, sisaHutang, ringkas, rekap, isoLokal, tambahHari, angka } from './hitung.js';
+import { mulai, modeCoba, KOLEKSI } from './data.js';
+import { bukuKerja } from './excel.js';
+import { aktif, jual, terima, jumlahHutang, biayaSemua, sisaHutang, ringkas, rekap, isoLokal, tambahHari, angka, selisihHari, tambahBulan, belumSelesai } from './hitung.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
@@ -8,6 +9,8 @@ const rp = n => (n < 0 ? '−' : '') + 'Rp' + ribu(Math.abs(n));
 const tgl = (iso, o = { day: 'numeric', month: 'short', year: 'numeric' }) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('id-ID', o); };
 const KAT = { pupuk: 'Pupuk', herbisida: 'Herbisida', upah: 'Upah', angkutan: 'Angkutan', alat: 'Alat', lain: 'Lainnya' };
 const KERJA = { panen: 'Panen', semprot: 'Penyemprotan', pupuk: 'Pemupukan', bersih: 'Pembersihan', lain: 'Lainnya' };
+const JADWAL = { pupuk: 'Pemupukan', semprot: 'Penyemprotan', piringan: 'Bersihkan piringan', pangkas: 'Pangkas pelepah', parit: 'Bersihkan parit', hama: 'Hama dan penyakit', lain: 'Lainnya' };
+const ULANG = { 0: 'Tidak', 1: '1 bulan', 2: '2 bulan', 3: '3 bulan', 4: '4 bulan', 6: '6 bulan', 12: '1 tahun' };
 const UNTUK = { kebun: 'Kebun', rumah: 'Rumah tangga', lama: 'Hutang lama' };
 let S = { tahap: 'muat' }, api, menu = 'beranda', tahun = new Date().getFullYear(), draf = null;
 const baru = (a, b) => b.tanggal.localeCompare(a.tanggal) || (b.dibuat || 0) - (a.dibuat || 0);
@@ -38,6 +41,11 @@ const barisPanen = p => p.berat
   ? baris('panen', p, tgl(p.tanggal), rp(jual(p)), `${ribu(p.berat)} kg × ${rp(p.harga)}`, p.potongan ? `diterima ${rp(terima(p))}` : '')
   : baris('panen', p, tgl(p.tanggal), 'Belum ditimbang', p.tandan ? `${ribu(p.tandan)} tandan` : 'Ketuk untuk mengisi nota', '');
 const barisBiaya = b => baris(b.dari, b, esc(b.dari === 'biaya' && b.kategori === 'upah' ? 'Upah ' + (KERJA[b.kerja] || '').toLowerCase() : KAT[b.kategori] || 'Lainnya'), rp(b.jumlah), [tgl(b.tanggal), esc(b.ket)].filter(Boolean).join(', '), b.dari === 'hutang' ? 'dari hutang' : '');
+const kapan = iso => { const n = selisihHari(iso, isoLokal()); return n < 0 ? `<span class="salah">Terlambat ${-n} hari</span>` : n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : `${n} hari lagi`; };
+const namaKerja = j => esc(j.jenis === 'lain' && j.ket ? j.ket : JADWAL[j.jenis]);
+const barisJadwal = j => baris('jadwal', j, namaKerja(j), j.selesai ? 'Selesai' : kapan(j.tanggal), [tgl(j.selesai || j.tanggal), [esc(j.bahan), j.kg && ribu(j.kg) + ' kg'].filter(Boolean).join(' '), j.jenis === 'lain' ? '' : esc(j.ket)].filter(Boolean).join(', '), !j.selesai && j.ulang ? `tiap ${ULANG[j.ulang] || j.ulang + ' bulan'}` : '');
+let cadang = null; try { cadang = localStorage.getItem('simkasa-cadang'); } catch {}
+const perluCadang = () => S.pemilik && !modeCoba && S.panen.length + S.biaya.length + S.hutang.length && (!cadang || selisihHari(isoLokal(), cadang) >= 30);
 const daftar = (l, f, kosong) => l.length ? `<div class="daftar">${l.map(f).join('')}</div>` : `<p class="kosong">${kosong}</p>`;
 
 const H = {
@@ -51,6 +59,8 @@ const H = {
       <div><span>Panen terakhir</span><b>${t ? tgl(t.tanggal, { day: 'numeric', month: 'long' }) : 'Belum ada'}</b></div>
       <div><span>Panen berikutnya</span><b>${nanti ? tgl(nanti, { day: 'numeric', month: 'long' }) : 'Belum ada'}</b>${nanti && nanti < kini ? '<span class="salah">Sudah lewat</span>' : ''}</div>
       <div class="penuh"><span>Hasil per hektar tahun ${tahun}</span><b style="font-size:20px;color:inherit">${ribu(r.berat / (S.kebun.luas || 1))} kg</b></div></div>
+    ${belumSelesai(S).length ? `<h2>Pekerjaan terdekat</h2>${daftar(belumSelesai(S).slice(0, 3), barisJadwal)}` : ''}
+    ${perluCadang() ? `<div class="catatan"><p style="margin-bottom:10px">${cadang ? `Cadangan terakhir dari perangkat ini ${tgl(cadang)}.` : 'Data belum pernah dicadangkan dari perangkat ini.'}</p><button class="biasa" data-aksi="unduh">Unduh cadangan Excel</button></div>` : ''}
     <p style="padding-top:18px"><button class="biasa" data-m="rekap">Lihat rekap rinci</button></p>
     <h2>Catatan terbaru</h2>${daftar(semua, ([x, f]) => f(x), 'Belum ada catatan. Ketuk + Catat untuk memulai, misalnya dari panen terakhir.')}`;
   },
@@ -62,6 +72,10 @@ const H = {
       ? baris('panen', h, 'Dipotong di nota', '−' + rp(h.potongan), tgl(h.tanggal))
       : h.jenis === 'bayar' ? baris('hutang', h, 'Dibayar', '−' + rp(h.jumlah), [tgl(h.tanggal), esc(h.ket)].filter(Boolean).join(', '))
         : baris('hutang', h, esc(h.ket || UNTUK[h.untuk]), rp(jumlahHutang(h)), `${tgl(h.tanggal)}${h.banyak > 1 ? `, ${ribu(h.banyak)} × ${rp(h.satuan)}` : ''}`, UNTUK[h.untuk]), 'Belum ada hutang.')}`;
+  },
+  jadwal() {
+    const b = belumSelesai(S), s = aktif(S.jadwal).filter(j => j.selesai).sort((a, b) => b.selesai.localeCompare(a.selesai));
+    return `<h2>Akan dikerjakan</h2>${daftar(b, barisJadwal, 'Belum ada jadwal. Ketuk + Catat lalu Jadwal, misalnya untuk menabur pupuk.')}${s.length ? `<h2>Sudah selesai</h2>${daftar(s, barisJadwal)}` : ''}`;
   },
   rekap() {
     const r = rekap(S, tahun), hb = { day: 'numeric', month: 'short' };
@@ -80,7 +94,7 @@ const H = {
       return tr([tgl(p.tanggal, hb), p.berat ? ribu(p.berat) : '–', p.harga ? ribu(p.harga) : '–', p.berat ? ribu(jual(p)) : 'Belum'], [p.jarak != null && `${p.jarak} hari dari panen sebelumnya`, p.tandan && `${ribu(p.tandan)} tandan`, p.potongan && `Angsuran ${rp(p.potongan)}, diterima ${rp(terima(p))}`, k && `Biaya panen ${rp(k)}`, esc(p.ket)].filter(Boolean).join('. ')); }).join(''), ['Total', ribu(r.berat), ribu(r.hargaRata), ribu(r.masuk)]) : '<p class="kosong">Belum ada panen.</p>'}
     <h2>Biaya per jenis</h2>${r.kategori.length ? tabel(['Jenis', 'Jumlah', 'Bagian'], r.kategori.map(([k, n]) => tr([KAT[k] || 'Lainnya', ribu(n), Math.round(n / r.keluar * 100) + '%'])).join(''), ['Total', ribu(r.keluar), '']) : '<p class="kosong">Belum ada biaya.</p>'}
     <h2>Mutasi hutang ke toko</h2>${r.mutasi.length ? tabel(['Tanggal', 'Perubahan', 'Sisa'], (r.saldoAwal ? tr(['Awal tahun', '', ribu(r.saldoAwal)]) : '') + r.mutasi.map(h => tr([tgl(h.tanggal, hb), (h.ubah < 0 ? '−' : '+') + ribu(Math.abs(h.ubah)), ribu(h.sisa)], h.jenis === 'nota' ? 'Angsuran di nota panen' : esc(h.ket) || (h.jenis === 'bayar' ? 'Pembayaran' : UNTUK[h.untuk]))).join('')) : '<p class="kosong">Belum ada mutasi hutang.</p>'}`}
-    <p style="padding-top:24px"><button class="biasa" data-m="beranda">Kembali ke Beranda</button></p>`;
+    <p style="padding-top:24px;display:grid;gap:10px"><button class="biasa" data-aksi="unduh">Unduh Excel</button><button class="biasa" data-m="beranda">Kembali ke Beranda</button></p>`;
   }
 };
 const TAHAP = {
@@ -96,7 +110,7 @@ function gambar() {
   $('#judul').textContent = S.kebun?.nama || 'SIMKASA';
   for (const s of ['#menu', '#catat', '#atur']) $(s).hidden = !siap;
   document.querySelectorAll('#menu button').forEach(b => b.dataset.m === menu ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  const n = siap ? [...S.panen, ...S.biaya, ...S.hutang].filter(x => x.tunda).length : 0;
+  const n = siap ? KOLEKSI.flatMap(k => S[k]).filter(x => x.tunda).length : 0;
   $('#status').textContent = !siap || modeCoba ? '' : n ? `${n} menunggu sinyal` : navigator.onLine ? 'Terkirim' : 'Tanpa sinyal';
 }
 
@@ -118,6 +132,7 @@ const uang = (n, l, v, o = '') => teks(n, l, v == null ? '' : ribu(v), `inputmod
 const pil = (n, l, m, v) => `<fieldset><legend>${l}</legend><div class="pil">${Object.entries(m).map(([k, t]) => `<label><input type="radio" name="${n}" id="i-${n}-${k}" value="${k}" ${k === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`;
 const kaki = id => `<p class="salah" id="salah" role="alert" hidden></p><button class="utama">Simpan</button>${id ? '<button type="button" class="biasa hapus" data-aksi="hapus">Hapus catatan</button>' : ''}`;
 const hari = v => teks('tanggal', 'Tanggal', v || isoLokal(), `type="date" required max="${isoLokal()}"`);
+const berikut = x => x.id + '-n';
 
 const F = {
   panen: {
@@ -174,6 +189,23 @@ const F = {
     salah: d => d.jenis === 'pinjam' ? (d.banyak && d.satuan ? '' : 'Isi banyaknya dan harga satuan.') : d.jumlah ? '' : 'Isi jumlah yang dibayar.'
   }
 };
+F.jadwal = {
+  judul: 'Jadwal', nanti: true,
+  isi: x => `${pil('jenis', 'Pekerjaan', JADWAL, x.jenis || 'pupuk')}${teks('tanggal', 'Rencana tanggal', x.tanggal || isoLokal(), 'type="date" required')}
+    <div id="jb" class="dua">${teks('bahan', 'Nama bahan', x.bahan, 'placeholder="Contoh: TSP"')}${uang('kg', 'Jumlah (kg)', x.kg)}</div>
+    ${pil('ulang', 'Ulangi setiap', ULANG, String(x.ulang || 0))}${teks('ket', 'Keterangan (boleh kosong)', x.ket)}
+    ${x.id ? `${teks('selesai', 'Tanggal selesai (kosongkan bila belum)', x.selesai, `type="date" max="${isoLokal()}"`)}${x.selesai ? '' : '<button type="button" class="biasa" data-aksi="selesai">Tandai selesai hari ini</button>'}<button type="button" class="biasa" data-aksi="biayaKerja">+ Biaya pekerjaan ini</button>` : ''}`,
+  baca: v => ({ jenis: v.jenis, tanggal: v.tanggal, bahan: /pupuk|semprot|hama/.test(v.jenis) ? v.bahan.trim() : '', kg: /pupuk|semprot|hama/.test(v.jenis) ? angka(v.kg) : null, ulang: Number(v.ulang) || null, ket: v.ket.trim(), selesai: v.selesai || null }),
+  hidup: d => $('#jb').hidden = !/pupuk|semprot|hama/.test(d.jenis),
+  salah: d => d.jenis === 'lain' && !d.ket ? 'Tulis pekerjaannya di Keterangan.' : d.selesai && d.selesai > isoLokal() ? 'Tanggal selesainya belum terjadi.' : '',
+  // Pekerjaan berulang membuat jadwal berikutnya. ID-nya tetap, jadi dua HP tidak membuat jadwal ganda.
+  sesudah(d, x) {
+    if (!x.id || !d.selesai || x.selesai || !d.ulang || S.jadwal.some(j => j.id === berikut(x))) return '';
+    const t = tambahBulan(d.selesai, d.ulang);
+    api.tambah('jadwal', { ...d, tanggal: t, selesai: null }, berikut(x));
+    return ` Jadwal berikutnya ${tgl(t)}.`;
+  }
+};
 const nilai = () => Object.fromEntries(new FormData($('#layar form')));
 let kini = null; // { k, x } yang sedang diisi
 function isian(k, x = {}) {
@@ -192,15 +224,15 @@ function pulihDraf() {
 }
 function pengaturan() {
   const k = S.kebun || {}, boleh = S.pemilik || S.tahap === 'kebunBaru';
-  const h = ['panen', 'biaya', 'hutang'].flatMap(c => (S[c] || []).filter(x => x.hapus).map(x => ({ ...x, c }))).sort(baru);
+  const h = KOLEKSI.flatMap(c => (S[c] || []).filter(x => x.hapus).map(x => ({ ...x, c }))).sort(baru);
   kini = { k: 'kebun' };
   buka('Atur kebun', `${boleh ? `<form novalidate>${teks('nama', 'Nama kebun', k.nama || 'Kebun Sawit')}
     <div class="dua">${teks('luas', 'Luas (hektar)', String(k.luas ?? 2).replace('.', ','), 'inputmode="decimal"')}${uang('jarak', 'Jarak panen (hari)', k.jarak ?? 14)}</div>
     ${uang('pohon', 'Jumlah pohon (boleh kosong)', k.pohon)}
     ${modeCoba ? '' : `<label class="f"><span>Email keluarga yang boleh membuka</span><textarea name="anggota" id="i-anggota" rows="4" autocapitalize="none">${esc((k.anggota || []).join('\n'))}</textarea><small>Satu alamat Gmail per baris. Semua yang terdaftar bisa mencatat serta melihat laba dan hutang.</small></label>`}
     <p class="salah" id="salah" role="alert" hidden></p><button class="utama">Simpan</button></form>` : ''}
-    <div class="isi">${h.length && boleh ? `<h2>Catatan terhapus</h2><div class="daftar">${h.map(x => `<button data-pulih="${x.c}" data-id="${esc(x.id)}"><b>${F[x.c].judul}</b><b>Pulihkan</b><span>${tgl(x.tanggal)} ${rp(x.c === 'panen' ? jual(x) : x.c === 'hutang' ? jumlahHutang(x) : x.jumlah)}</span></button>`).join('')}</div>` : ''}
-    <p class="ket" id="siapOffline"></p>${S.email ? `<p class="ket">Masuk sebagai ${esc(S.email)}</p><button class="biasa" data-aksi="keluar">Keluar</button>` : ''}</div>`);
+    <div class="isi">${h.length && boleh ? `<h2>Catatan terhapus</h2><div class="daftar">${h.map(x => `<button data-pulih="${x.c}" data-id="${esc(x.id)}"><b>${F[x.c].judul}</b><b>Pulihkan</b><span>${tgl(x.tanggal)} ${x.c === 'jadwal' ? namaKerja(x) : rp(x.c === 'panen' ? jual(x) : x.c === 'hutang' ? jumlahHutang(x) : x.jumlah)}</span></button>`).join('')}</div>` : ''}
+    ${S.kebun ? `<h2>Cadangan</h2><p class="ket">Berkas Excel berisi semua catatan. Simpan di Google Drive atau kirim ke diri sendiri lewat WhatsApp.${cadang ? ` Terakhir diunduh dari perangkat ini ${tgl(cadang)}.` : ''}</p><button class="biasa" data-aksi="unduh">Unduh Excel</button>` : ''}<p class="ket" id="siapOffline"></p>${S.email ? `<p class="ket">Masuk sebagai ${esc(S.email)}</p><button class="biasa" data-aksi="keluar">Keluar</button>` : ''}</div>`);
   if (!modeCoba) $('#siapOffline').textContent = navigator.serviceWorker?.controller ? 'Siap dibuka tanpa sinyal.' : 'Belum siap tanpa sinyal. Tutup lalu buka lagi aplikasi saat ada internet.';
 }
 function simpanKebun(v) {
@@ -216,20 +248,21 @@ function gagal(t) { $('#salah').textContent = t; $('#salah').hidden = false; $('
 async function simpan() {
   const v = nilai(); if (kini.k === 'kebun') return simpanKebun(v);
   const { k, x } = kini, d = F[k].baca(v);
-  const s = !/^\d{4}-\d\d-\d\d$/.test(d.tanggal) ? 'Isi tanggalnya.' : d.tanggal > isoLokal() ? 'Tanggalnya belum terjadi.' : F[k].salah(d);
+  const s = !/^\d{4}-\d\d-\d\d$/.test(d.tanggal) ? 'Isi tanggalnya.' : !F[k].nanti && d.tanggal > isoLokal() ? 'Tanggalnya belum terjadi.' : F[k].salah(d);
   if (s) return gagal(s);
   if (F[k].cek && !await F[k].cek(d, x)) return;
   if (x.id) { // hanya kolom yang berubah yang dikirim
     const beda = Object.fromEntries(Object.entries(d).filter(([n, w]) => (x[n] ?? null) !== w && !(w === '' && !x[n])));
     if (Object.keys(beda).length) api.ubah(k, x.id, beda);
   } else api.tambah(k, d);
-  tutup(); pesan(modeCoba || navigator.onLine ? 'Tersimpan.' : 'Tersimpan di HP. Akan terkirim saat ada sinyal.');
+  const lagi = F[k].sesudah?.(d, x) || '';
+  tutup(); pesan((modeCoba || navigator.onLine ? 'Tersimpan.' : 'Tersimpan di HP. Akan terkirim saat ada sinyal.') + lagi);
 }
 const AKSI = {
   tutup, atur: pengaturan, ulang: () => location.reload(),
   masuk: () => api?.masuk().catch(e => pesan(/popup-closed|cancelled/.test(e.code) ? 'Belum jadi masuk.' : 'Gagal masuk: ' + (e.code || e.message))),
   async keluar() {
-    const n = [...S.panen, ...S.biaya, ...S.hutang].filter(x => x.tunda).length;
+    const n = KOLEKSI.flatMap(k => S[k]).filter(x => x.tunda).length;
     if (n && !await tanya(`${n} catatan belum terkirim. Tunggu ada sinyal dulu sebelum keluar.`, 'Tetap keluar')) return;
     tutup(); api.keluar();
   },
@@ -238,8 +271,17 @@ const AKSI = {
     if (!await tanya(S.pemilik ? 'Hapus catatan ini? Bisa dipulihkan lagi dari menu Atur.' : 'Hapus catatan ini? Hanya pemilik yang bisa memulihkannya.', 'Hapus')) return;
     api.ubah(k, x.id, { hapus: true }); tutup(); pesan('Catatan dihapus.');
   },
+  unduh() {
+    const n = `SIMKASA_${isoLokal()}.xlsx`, a = document.createElement('a');
+    a.href = URL.createObjectURL(bukuKerja(S, { KAT, KERJA, UNTUK, JADWAL })); a.download = n;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+    cadang = isoLokal(); try { localStorage.setItem('simkasa-cadang', cadang); } catch {}
+    gambar(); pesan(`${n} diunduh. Pindahkan ke Google Drive supaya aman.`);
+  },
+  selesai() { $('#i-selesai').value = isoLokal(); simpan(); },
+  biayaKerja() { const j = kini.x; simpanDraf(null); isian('biaya', { kerja: { pupuk: 'pupuk', semprot: 'semprot', hama: 'semprot', lain: 'lain' }[j.jenis] || 'bersih', tanggal: j.selesai || isoLokal(), ket: j.jenis === 'lain' ? j.ket : JADWAL[j.jenis] }); },
   biayaPanen: () => { const p = kini.x; simpanDraf(null); isian('biaya', { panenId: p.id, tanggal: p.tanggal }); },
-  catat: () => buka('Mau mencatat apa?', `<div class="isi pilih"><button data-baru="panen"><b>Panen</b>Hasil panen dan nota penjualan</button><button data-baru="biaya"><b>Biaya</b>Upah, angkutan, dan belanja yang dibayar tunai</button><button data-baru="hutang"><b>Hutang ke toko</b>Belanja yang dihutang atau pembayaran hutang</button></div>`)
+  catat: () => buka('Mau mencatat apa?', `<div class="isi pilih"><button data-baru="panen"><b>Panen</b>Hasil panen dan nota penjualan</button><button data-baru="biaya"><b>Biaya</b>Upah, angkutan, dan belanja yang dibayar tunai</button><button data-baru="hutang"><b>Hutang ke toko</b>Belanja yang dihutang atau pembayaran hutang</button><button data-baru="jadwal"><b>Jadwal</b>Pemupukan, penyemprotan, dan perawatan</button></div>`)
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.closest('dialog')) return;

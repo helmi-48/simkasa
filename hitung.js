@@ -44,3 +44,6 @@ export const rekap = (d, tahun) => {
     mutasi: mutasi.filter(di), saldoAwal: mutasi.filter(x => x.tanggal < tahun + '-01-01').at(-1)?.sisa || 0,
     renggang: panen.filter(p => p.jarak > (d.kebun?.jarak || 14) * 1.5) };
 };
+export const selisihHari = (a, b) => hariKe(a) - hariKe(b);
+export const tambahBulan = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoLokal(new Date(y, m - 1 + n, Math.min(d, new Date(y, m + n, 0).getDate()))); };
+export const belumSelesai = d => aktif(d.jadwal).filter(j => !j.selesai).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
