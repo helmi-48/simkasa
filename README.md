@@ -5,6 +5,6 @@ Aplikasi web untuk mencatat panen, biaya, dan hutang kebun sawit. Dibuat untuk H
 - `hitung.js`: semua rumus laba dan hutang
 - `data.js`: penyimpanan (mode coba di HP, atau Firebase bila `config.js` terisi)
 - `app.js`: tampilan dan isian
-- `sw.js`: membuat aplikasi bisa dibuka tanpa internet. Naikkan nomor `simkasa-1` setiap kali berkas berubah.
+- `sw.js`: membuat aplikasi bisa dibuka tanpa internet. Naikkan nomor `simkasa-…` setiap kali berkas berubah.
 
 Data kebun tidak pernah disimpan di repositori ini.
