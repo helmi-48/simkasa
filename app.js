@@ -47,10 +47,13 @@ let cadang = null; try { cadang = localStorage.getItem('simkasa-cadang'); } catc
 const perluCadang = () => S.pemilik && !modeCoba && S.panen.length + S.biaya.length + S.hutang.length && (!cadang || selisihHari(isoLokal(), cadang) >= 30);
 const daftar = (l, f, kosong) => l.length ? `<div class="daftar">${l.map(f).join('')}</div>` : `<p class="kosong">${kosong}</p>`;
 
+const ik = d => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const IKON = { beranda: ik('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'), panen: ik('<path d="M12 11C11 6 7 4 4 6M12 11c1-5 5-7 8-5M12 10V3"/><circle cx="12" cy="16" r="5"/>'), biaya: ik('<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'), hutang: ik('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'), jadwal: ik('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>') };
 const pilihan = {}, rinci = new Set(); // titik grafik dan rincian yang sedang dibuka
 const juta = v => v ? (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt' : '0';
 const pendek = { day: 'numeric', month: 'short' };
 const grafikBerat = (p, judul) => { let b = ''; return grafik(p.map(x => { const m = tgl(x.tanggal, { month: 'short' }), l = m === b ? '' : m; b = m; return { x: l, v: [x.berat], baca: `<b>${ribu(x.berat)} kg</b> pada ${tgl(x.tanggal, pendek)}` }; }), { id: 'berat', judul, format: ribu, pilih: pilihan.berat }); };
+const CATAT = { panen: '+ Catat panen', biaya: '+ Catat biaya', hutang: '+ Catat hutang', jadwal: '+ Tambah jadwal' };
 const lipat = (id, judul, isi) => `<details data-rinci="${id}" ${rinci.has(id) ? 'open' : ''}><summary>${judul}</summary>${isi}</details>`;
 const H = {
   beranda() {
@@ -59,16 +62,17 @@ const H = {
     const g = p.filter(x => x.berat).slice(0, 8).reverse();
     return `<section class="hero">${lambang}<div class="thn"><button data-thn="-1" aria-label="Tahun sebelumnya">‹</button><b>${r.laba < 0 ? 'Rugi' : 'Laba'} tahun ${tahun}</b><button data-thn="1" aria-label="Tahun berikutnya" ${tahun >= new Date().getFullYear() ? 'hidden' : ''}>›</button></div>
       <p class="besar">${rp(r.laba)}</p><dl><div><dt>Hasil ${r.kali} kali panen</dt><dd>${rp(r.masuk)}</dd></div><div><dt>Biaya kebun</dt><dd>${rp(r.keluar)}</dd></div></dl></section>
+    <h2>Catat baru</h2><div class="catatbaru">${[['panen', 'Panen'], ['biaya', 'Biaya'], ['hutang', 'Hutang'], ['jadwal', 'Jadwal']].map(([k, t]) => `<button data-baru="${k}">${IKON[k]}${t}</button>`).join('')}</div>
     <div class="fakta"><div class="penuh"><span>Sisa hutang ke toko</span><b>${rp(sisaHutang(S))}</b></div>
       <div><span>Panen terakhir</span><b>${t ? tgl(t.tanggal, { day: 'numeric', month: 'long' }) : 'Belum ada'}</b></div>
       <div><span>Panen berikutnya</span><b>${nanti ? tgl(nanti, { day: 'numeric', month: 'long' }) : 'Belum ada'}</b>${nanti && nanti < kini ? '<span class="salah">Sudah lewat</span>' : ''}</div>
     </div>
     ${belumSelesai(S).length ? `<h2>Pekerjaan terdekat</h2>${daftar(belumSelesai(S).slice(0, 3), barisJadwal)}` : ''}
     ${perluCadang() ? `<div class="catatan"><p style="margin-bottom:10px">${cadang ? `Cadangan terakhir dari perangkat ini ${tgl(cadang)}.` : 'Data belum pernah dicadangkan dari perangkat ini.'}</p><button class="biasa" data-aksi="unduh">Unduh cadangan Excel</button></div>` : ''}
-    ${g.length > 1 ? grafikBerat(g, `Berat ${g.length} panen terakhir (kg)`) : p.length ? '' : '<p class="kosong">Belum ada catatan. Ketuk + Catat untuk memulai, misalnya dari panen terakhir.</p>'}
+    ${g.length > 1 ? grafikBerat(g, `Berat ${g.length} panen terakhir (kg)`) : p.length ? '' : '<p class="kosong">Belum ada catatan. Ketuk Panen di atas untuk memulai dari panen terakhir.</p>'}
     ${p.length ? '<p style="padding-top:18px"><button class="biasa" data-m="rekap">Lihat rekap tahun ini</button></p>' : ''}`;
   },
-  panen: () => `<h2>Panen</h2>${daftar(aktif(S.panen).sort(baru), barisPanen, 'Belum ada panen. Ketuk + Catat setelah panen, nota bisa diisi belakangan.')}`,
+  panen: () => `<h2>Panen</h2>${daftar(aktif(S.panen).sort(baru), barisPanen, 'Belum ada panen. Ketuk + Catat panen, nota bisa diisi belakangan.')}`,
   biaya: () => `<h2>Biaya kebun</h2><p class="ket">Belanja kebun yang dihutang ke toko ikut tampil di sini.</p>${daftar(biayaSemua(S).sort(baru), barisBiaya, 'Belum ada biaya.')}`,
   hutang() {
     const l = [...aktif(S.hutang).map(h => ({ ...h, k: 'hutang' })), ...aktif(S.panen).filter(p => p.potongan).map(p => ({ ...p, k: 'panen' }))].sort(baru);
@@ -79,7 +83,7 @@ const H = {
   },
   jadwal() {
     const b = belumSelesai(S), s = aktif(S.jadwal).filter(j => j.selesai).sort((a, b) => b.selesai.localeCompare(a.selesai));
-    return `<h2>Akan dikerjakan</h2>${daftar(b, barisJadwal, 'Belum ada jadwal. Ketuk + Catat lalu Jadwal, misalnya untuk menabur pupuk.')}${s.length ? `<h2>Sudah selesai</h2>${daftar(s, barisJadwal)}` : ''}`;
+    return `<h2>Akan dikerjakan</h2>${daftar(b, barisJadwal, 'Belum ada jadwal. Ketuk + Tambah jadwal, misalnya untuk menabur pupuk.')}${s.length ? `<h2>Sudah selesai</h2>${daftar(s, barisJadwal)}` : ''}`;
   },
   rekap() {
     const r = rekap(S, tahun), hb = { day: 'numeric', month: 'short' };
@@ -115,7 +119,9 @@ function gambar() {
   const siap = S.tahap === 'siap';
   $('#isi').innerHTML = (siap && modeCoba ? '<p class="pita">Mode coba: catatan hanya tersimpan di perangkat ini.</p>' : '') + (siap ? H[menu]() : TAHAP[S.tahap]());
   $('#judul').textContent = S.kebun?.nama || 'SIMKASA';
-  for (const s of ['#menu', '#catat', '#atur']) $(s).hidden = !siap;
+  $('#catat').textContent = CATAT[menu] || '';
+  for (const s of ['#menu', '#atur']) $(s).hidden = !siap;
+  $('#catat').hidden = !siap || !CATAT[menu];
   document.querySelectorAll('#menu button').forEach(b => b.dataset.m === menu ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const n = siap ? KOLEKSI.flatMap(k => S[k]).filter(x => x.tunda).length : 0;
   $('#status').textContent = !siap || modeCoba ? '' : n ? `${n} menunggu sinyal` : navigator.onLine ? 'Terkirim' : 'Tanpa sinyal';
@@ -275,13 +281,11 @@ async function simpan() {
   if (x.id) { // hanya kolom yang berubah yang dikirim
     const beda = Object.fromEntries(Object.entries(d).filter(([n, w]) => (x[n] ?? null) !== w && !(w === '' && !x[n])));
     if (Object.keys(beda).length) api.ubah(k, x.id, beda);
-  } else api.tambah(k, d, id);
+  } else { api.tambah(k, d, id); menu = k; gambar(); }
   if (foto) { foto = null; setTimeout(kirimFoto, 300); }
   const lagi = F[k].sesudah?.(d, x) || '';
   tutup(); pesan((modeCoba || navigator.onLine ? 'Tersimpan.' : 'Tersimpan di HP. Akan terkirim saat ada sinyal.') + lagi);
 }
-const ik = d => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const IKON = { beranda: ik('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'), panen: ik('<path d="M12 11C11 6 7 4 4 6M12 11c1-5 5-7 8-5M12 10V3"/><circle cx="12" cy="16" r="5"/>'), biaya: ik('<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'), hutang: ik('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'), jadwal: ik('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>') };
 document.querySelectorAll('#menu button').forEach(b => b.insertAdjacentHTML('afterbegin', IKON[b.dataset.m]));
 const AKSI = {
   tutup: tutupAman, atur: pengaturan, ulang: () => location.reload(),
@@ -305,8 +309,7 @@ const AKSI = {
   },
   selesai() { $('#i-selesai').value = isoLokal(); simpan(); },
   biayaKerja() { const j = kini.x; simpanDraf(null); isian('biaya', { kerja: { pupuk: 'pupuk', semprot: 'semprot', hama: 'semprot', lain: 'lain' }[j.jenis] || 'bersih', tanggal: j.selesai || isoLokal(), ket: j.jenis === 'lain' ? j.ket : JADWAL[j.jenis] }); },
-  biayaPanen: () => { const p = kini.x; simpanDraf(null); isian('biaya', { panenId: p.id, tanggal: p.tanggal }); },
-  catat: () => buka('Mau mencatat apa?', `<div class="isi pilih">${[['panen', 'Panen', 'Sawit dipanen atau nota diterima'], ['biaya', 'Biaya', 'Bayar tunai: upah, pupuk, dan lainnya'], ['hutang', 'Hutang ke toko', 'Ambil barang dengan bon, atau bayar hutang'], ['jadwal', 'Jadwal', 'Rencana memupuk, menyemprot, dan lainnya']].map(([k, j, t]) => `<button data-baru="${k}">${IKON[k]}<span><b>${j}</b>${t}</span></button>`).join('')}</div>`)
+  biayaPanen: () => { const p = kini.x; simpanDraf(null); isian('biaya', { panenId: p.id, tanggal: p.tanggal }); }
 };
 document.addEventListener('toggle', e => { const d = e.target.dataset?.rinci; if (d) e.target.open ? rinci.add(d) : rinci.delete(d); }, true);
 document.addEventListener('click', e => {
@@ -314,7 +317,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.closest('dialog')) return;
   const d = b.dataset;
   if (d.m) { menu = d.m; for (const k in pilihan) delete pilihan[k]; if (menu === 'rekap') try { history.pushState({ r: 1 }, ''); } catch {} gambar(); scrollTo(0, 0); }
-  else if (b.id === 'catat') AKSI.catat(); else if (b.id === 'atur') pengaturan();
+  else if (b.id === 'catat') isian(menu); else if (b.id === 'atur') pengaturan();
   else if (d.hari) { const e = $('#i-tanggal'); e.value = tambahHari(isoLokal(), Number(d.hari)); e.dispatchEvent(new Event('input', { bubbles: true })); }
   else if (d.ukuran) { ukuran(d.ukuran); pengaturan(); }
   else if (d.thn) { for (const k in pilihan) delete pilihan[k]; tahun += Number(d.thn); gambar(); }
