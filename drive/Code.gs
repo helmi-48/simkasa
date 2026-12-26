@@ -24,7 +24,7 @@ function doPost(e) {
     } finally { kunci.releaseLock(); }
   } catch (g) {
     console.error(g);
-    return balas({ ok: false, galat: 'gagal' });
+    return balas({ ok: false, galat: /quota/i.test(String(g)) ? 'Google Drive pemilik penuh' : 'gagal' });
   }
 }
 
