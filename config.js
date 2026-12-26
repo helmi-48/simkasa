@@ -8,4 +8,4 @@ export const firebaseConfig = {
   appId: "1:349616776373:web:156f2a876e08601fcacafc"
 };
 // Alamat penerima foto nota (Google Apps Script). Kosong berarti fitur foto disembunyikan.
-export const fotoUrl = "";
+export const fotoUrl = "https://script.google.com/macros/s/AKfycbynoELs6URb2Y_beS3f7Qm-4A2d05LDuzJF_2_Yrbuckl5EwEPuVAza3r26hDa7GsWV6A/exec";

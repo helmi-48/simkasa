@@ -1,5 +1,5 @@
 // Menyimpan berkas aplikasi di HP supaya bisa dibuka tanpa sinyal.
-const NAMA = 'simkasa-5';
+const NAMA = 'simkasa-6';
 const FB = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const BERKAS = ['./', 'index.html', 'app.js', 'data.js', 'hitung.js', 'excel.js', 'foto.js', 'config.js', 'manifest.webmanifest', 'icon-192.png',
   FB + 'firebase-app.js', FB + 'firebase-auth.js', FB + 'firebase-firestore.js'];
