@@ -9,7 +9,7 @@ const ribu = n => Math.round(n || 0).toLocaleString('id-ID');
 const rp = n => (n < 0 ? '−' : '') + 'Rp' + ribu(Math.abs(n));
 const tgl = (iso, o = { day: 'numeric', month: 'short', year: 'numeric' }) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('id-ID', o); };
 const KAT = { pupuk: 'Pupuk', herbisida: 'Herbisida', upah: 'Upah', angkutan: 'Angkutan', alat: 'Alat', lain: 'Lainnya' };
-const NAMAKAT = { ...KAT, om: 'Om di nota' };
+const NAMAKAT = { ...KAT, om: 'Ongkos mobil' };
 const KERJA = { panen: 'Panen', semprot: 'Penyemprotan', pupuk: 'Pemupukan', bersih: 'Pembersihan', lain: 'Lainnya' };
 const JADWAL = { pupuk: 'Pemupukan', semprot: 'Penyemprotan', piringan: 'Bersihkan piringan', pangkas: 'Pangkas pelepah', parit: 'Bersihkan parit', hama: 'Hama dan penyakit', lain: 'Lainnya' };
 const ULANG = { 0: 'Tidak', 1: '1 bulan', 2: '2 bulan', 3: '3 bulan', 4: '4 bulan', 6: '6 bulan', 12: '1 tahun' };
@@ -93,7 +93,7 @@ const H = {
     ${r.renggang.length ? `<p class="catatan">Mungkin ada nota yang belum dicatat: ${r.renggang.map(p => `${tgl(p.sebelum, hb)} ke ${tgl(p.tanggal, hb)} (${p.jarak} hari)`).join(', ')}.</p>` : ''}
     <h2>Per bulan</h2><p class="ket">Dalam rupiah</p>${tabel(['Bulan', 'Penjualan', 'Biaya', 'Hasil'], r.bulan.map(b => tr([nm(b.bulan), ribu(b.masuk), ribu(b.keluar), (b.hasil < 0 ? '−' : '') + ribu(Math.abs(b.hasil))], b.kali ? `${b.kali} kali panen, ${ribu(b.berat)} kg` : 'Tidak ada panen')).join(''), ['Total', ribu(r.masuk), ribu(r.keluar), (r.masuk < r.keluar ? '−' : '') + ribu(Math.abs(r.masuk - r.keluar))])}
     <h2>Per panen</h2>${r.panen.length ? tabel(['Tanggal', 'Kg', 'Harga', 'Penjualan'], r.panen.map(p => { const k = biayaSemua(S).filter(b => b.panenId === p.id).reduce((s, b) => s + (b.dari === 'panen' ? 0 : b.jumlah), 0);
-      return tr([tgl(p.tanggal, hb), p.berat ? ribu(p.berat) : '–', p.harga ? ribu(p.harga) : '–', p.berat ? ribu(jual(p)) : 'Belum'], [p.jarak != null && `${p.jarak} hari dari panen sebelumnya`, p.tandan && `${ribu(p.tandan)} tandan`, p.potongan && `Angsuran ${rp(p.potongan)}`, p.om && `Om ${rp(p.om)}`, (p.potongan || p.om) && `Diterima ${rp(terima(p))}`, k && `Biaya panen ${rp(k)}`, esc(p.ket)].filter(Boolean).join('. ')); }).join(''), ['Total', ribu(r.berat), ribu(r.hargaRata), ribu(r.masuk)]) : '<p class="kosong">Belum ada panen.</p>'}
+      return tr([tgl(p.tanggal, hb), p.berat ? ribu(p.berat) : '–', p.harga ? ribu(p.harga) : '–', p.berat ? ribu(jual(p)) : 'Belum'], [p.jarak != null && `${p.jarak} hari dari panen sebelumnya`, p.tandan && `${ribu(p.tandan)} tandan`, p.potongan && `Angsuran ${rp(p.potongan)}`, p.om && `Ongkos mobil ${rp(p.om)}`, (p.potongan || p.om) && `Diterima ${rp(terima(p))}`, k && `Biaya panen ${rp(k)}`, esc(p.ket)].filter(Boolean).join('. ')); }).join(''), ['Total', ribu(r.berat), ribu(r.hargaRata), ribu(r.masuk)]) : '<p class="kosong">Belum ada panen.</p>'}
     <h2>Biaya per jenis</h2>${r.kategori.length ? tabel(['Jenis', 'Jumlah', 'Bagian'], r.kategori.map(([k, n]) => tr([NAMAKAT[k] || 'Lainnya', ribu(n), Math.round(n / r.keluar * 100) + '%'])).join(''), ['Total', ribu(r.keluar), '']) : '<p class="kosong">Belum ada biaya.</p>'}
     <h2>Mutasi hutang ke toko</h2>${r.mutasi.length ? tabel(['Tanggal', 'Perubahan', 'Sisa'], (r.saldoAwal ? tr(['Awal tahun', '', ribu(r.saldoAwal)]) : '') + r.mutasi.map(h => tr([tgl(h.tanggal, hb), (h.ubah < 0 ? '−' : '+') + ribu(Math.abs(h.ubah)), ribu(h.sisa)], h.jenis === 'nota' ? 'Angsuran di nota panen' : esc(h.ket) || (h.jenis === 'bayar' ? 'Pembayaran' : UNTUK[h.untuk]))).join('')) : '<p class="kosong">Belum ada mutasi hutang.</p>'}`}
     <p style="padding-top:24px;display:grid;gap:10px"><button class="biasa" data-aksi="unduh">Unduh Excel</button><button class="biasa" data-m="beranda">Kembali ke Beranda</button></p>`;
@@ -145,7 +145,7 @@ const F = {
       return `${hari(x.tanggal)}${uang('tandan', 'Jumlah tandan (boleh kosong)', x.tandan)}
       <p class="ket">Belum ada nota? Simpan dulu, isi bagian di bawah setelah ditimbang.</p>
       <div class="dua">${uang('berat', 'Total berat (kg)', x.berat)}${uang('harga', 'Harga per kg', x.harga, h ? `placeholder="${ribu(h)}"` : '')}</div>
-      <div class="dua">${uang('potongan', 'Angsuran hutang', x.potongan)}${uang('om', 'Om', x.om)}</div>${uang('nota', 'Total akhir di nota (untuk dicocokkan)', x.nota)}
+      <div class="dua">${uang('potongan', 'Angsuran hutang', x.potongan)}${uang('om', 'Ongkos mobil (om)', x.om)}</div>${uang('nota', 'Total akhir di nota (untuk dicocokkan)', x.nota)}
       <div class="hit" id="hit" aria-live="polite"></div>
       ${fotoAktif ? `<div class="f"><span>Foto nota</span>${x.foto ? `<a href="https://drive.google.com/file/d/${esc(encodeURIComponent(x.foto))}/view" target="_blank" rel="noopener">Lihat foto di Google Drive</a>` : ''}<img id="pratinjau" alt="Foto nota yang dipilih" hidden><label class="biasa pilihfoto">${x.foto ? 'Ganti foto' : 'Ambil atau pilih foto'}<input type="file" id="i-foto" accept="image/*"></label><small id="fotoket"></small></div>` : ''}
       ${teks('ket', 'Catatan (boleh kosong)', x.ket)}
@@ -155,7 +155,7 @@ const F = {
     hidup(d) {
       const t = terima(d), ada = d.berat && d.harga;
       $('#hit').hidden = !ada;
-      $('#hit').innerHTML = `<span>Penjualan</span><b>${rp(jual(d))}</b>${d.potongan ? `<span>Angsuran hutang</span><b>−${rp(d.potongan)}</b>` : ''}${d.om ? `<span>Om</span><b>−${rp(d.om)}</b>` : ''}<span class="akhir">Diterima</span><b class="akhir">${rp(t)}</b>${d.nota != null ? (Math.abs(d.nota - t) < 1000 ? `<p class="cocok">Cocok dengan nota${d.nota === t ? '' : ' (toko membulatkan)'}.</p>` : `<p class="beda">Berbeda ${rp(Math.abs(d.nota - t))} dari nota. Periksa lagi angkanya.</p>`) : ''}`;
+      $('#hit').innerHTML = `<span>Penjualan</span><b>${rp(jual(d))}</b>${d.potongan ? `<span>Angsuran hutang</span><b>−${rp(d.potongan)}</b>` : ''}${d.om ? `<span>Ongkos mobil</span><b>−${rp(d.om)}</b>` : ''}<span class="akhir">Diterima</span><b class="akhir">${rp(t)}</b>${d.nota != null ? (Math.abs(d.nota - t) < 1000 ? `<p class="cocok">Cocok dengan nota${d.nota === t ? '' : ' (toko membulatkan)'}.</p>` : `<p class="beda">Berbeda ${rp(Math.abs(d.nota - t))} dari nota. Periksa lagi angkanya.</p>`) : ''}`;
     },
     salah: d => !!d.berat !== !!d.harga ? 'Isi berat dan harga dua-duanya.' : (d.potongan || d.om || d.nota) && !d.berat ? 'Isi berat dan harga dulu.' : terima(d) < 0 ? 'Potongan lebih besar dari penjualan.' : '',
     async cek(d, x) {

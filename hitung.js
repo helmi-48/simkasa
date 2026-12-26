@@ -8,7 +8,7 @@ export const biayaSemua = d => [
   ...aktif(d.biaya).map(b => ({ ...b, dari: 'biaya' })),
   ...aktif(d.hutang).filter(h => h.jenis === 'pinjam' && h.untuk === 'kebun')
     .map(h => ({ id: h.id, tanggal: h.tanggal, dibuat: h.dibuat, tunda: h.tunda, kategori: h.kategori, jumlah: jumlahHutang(h), ket: h.ket, dari: 'hutang' })),
-  // Om dipotong toko dari penjualan dan tidak mengurangi bon, jadi dihitung sebagai biaya.
+  // Om = ongkos mobil, dipotong toko dari penjualan. Ini biaya, bukan cicilan hutang.
   ...aktif(d.panen).filter(p => p.om).map(p => ({ id: p.id, tanggal: p.tanggal, dibuat: p.dibuat, tunda: p.tunda, kategori: 'om', jumlah: p.om, panenId: p.id, ket: 'Dipotong di nota', dari: 'panen' }))
 ];
 export const sisaHutang = d =>
