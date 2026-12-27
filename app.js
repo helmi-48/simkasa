@@ -26,7 +26,7 @@ function tanya(teks, ya, tidak = 'Batal') {
   const d = $('#tanya'), [a, b] = d.querySelectorAll('button');
   d.querySelector('p').textContent = teks; a.textContent = ya; b.textContent = tidak; d.returnValue = '';
   d.showModal();
-  return new Promise(r => { a.onclick = () => d.close('ya'); b.onclick = () => d.close('tidak'); d.onclose = () => r(d.returnValue === 'ya'); });
+  return new Promise(r => { a.onclick = () => d.close('ya'); b.onclick = () => d.close('tidak'); d.onclose = () => { if (!d.open) r(d.returnValue === 'ya'); }; // abaikan kabar tutup dari pertanyaan sebelumnya });
 }
 
 /* ---------- gambar tandan ---------- */
@@ -62,7 +62,7 @@ const H = {
     const g = p.filter(x => x.berat).slice(0, 8).reverse();
     return `<section class="hero">${lambang}<div class="thn"><button data-thn="-1" aria-label="Tahun sebelumnya">‹</button><b>${r.laba < 0 ? 'Rugi' : 'Laba'} tahun ${tahun}</b><button data-thn="1" aria-label="Tahun berikutnya" ${tahun >= new Date().getFullYear() ? 'hidden' : ''}>›</button></div>
       <p class="besar">${rp(r.laba)}</p><dl><div><dt>Hasil ${r.kali} kali panen${r.belum ? `, ${r.belum} belum ditimbang` : ''}</dt><dd>${rp(r.masuk)}</dd></div><div><dt>Biaya kebun</dt><dd>${rp(r.keluar)}</dd></div></dl></section>
-    <h2>Catat baru</h2><div class="catatbaru">${[['panen', 'Panen'], ['biaya', 'Biaya'], ['hutang', 'Hutang'], ['jadwal', 'Jadwal']].map(([k, t]) => `<button data-baru="${k}">${IKON[k]}${t}</button>`).join('')}</div>
+    <h2>Catat baru</h2><div class="catatbaru">${[['panen', 'Panen'], ['biaya', 'Biaya'], ['hutang', 'Hutang'], ['jadwal', 'Jadwal']].map(([k, t]) => `<button data-baru="${k}" data-hal="${k}">${IKON[k]}${t}</button>`).join('')}</div>
     <div class="fakta"><div class="penuh"><span>Sisa hutang ke toko</span><b>${rp(sisaHutang(S))}</b></div>
       <div><span>Panen terakhir</span><b>${t ? tgl(t.tanggal, { day: 'numeric', month: 'long' }) : 'Belum ada'}</b></div>
       <div><span>Panen berikutnya</span><b>${nanti ? tgl(nanti, { day: 'numeric', month: 'long' }) : 'Belum ada'}</b>${nanti && nanti < kini ? '<span class="salah">Sudah lewat</span>' : ''}</div>
@@ -115,8 +115,11 @@ const TAHAP = {
   butuhInternet: () => '<h2>Perlu internet sekali</h2><p class="kosong">Buka aplikasi di tempat bersinyal untuk pertama kali. Setelah itu mencatat bisa tanpa sinyal.</p><button class="biasa" data-aksi="ulang">Coba lagi</button>',
   kebunBaru: () => '<h2>Siapkan kebun</h2><p class="kosong">Isi data kebun sekali saja, lalu daftarkan email keluarga.</p><button class="utama" data-aksi="atur">Mulai</button>'
 };
+// Warna bilah status HP mengikuti kepala halaman yang sedang tampil.
+const warnaBar = () => { $('meta[name=theme-color]').content = getComputedStyle($('#layar').hidden ? $('header') : $('.atas')).backgroundColor; };
 function gambar() {
   const siap = S.tahap === 'siap';
+  document.body.dataset.hal = siap ? menu : ''; warnaBar();
   $('#isi').innerHTML = (siap && modeCoba ? '<p class="pita">Mode coba: catatan hanya tersimpan di perangkat ini.</p>' : '') + (siap ? H[menu]() : TAHAP[S.tahap]());
   $('#judul').textContent = S.kebun?.nama || 'SIMKASA';
   $('#catat').textContent = CATAT[menu] || '';
@@ -129,14 +132,14 @@ function gambar() {
 
 /* ---------- layar isian ---------- */
 let terbuka = false, kotor = false; // kotor: ada isian yang belum disimpan
-function buka(judul, isi) {
-  kotor = false;
+function buka(judul, isi, hal = 'atur') {
+  kotor = false; $('#layar').dataset.hal = hal;
   $('#layar').innerHTML = `<div class="atas"><h2 id="jl">${judul}</h2><button data-aksi="tutup">Tutup</button></div>${isi}`;
-  $('#layar').hidden = false; $('#layar').scrollTop = 0;
+  $('#layar').hidden = false; $('#layar').scrollTop = 0; warnaBar();
   if (!terbuka) { terbuka = true; try { history.pushState({ l: 1 }, ''); } catch {} }
   $('#layar [data-aksi=tutup]').focus();
 }
-function sembunyi() { terbuka = kotor = false; $('#layar').hidden = true; $('#layar').innerHTML = ''; simpanDraf(null); if (muatUlang) setTimeout(() => location.reload(), 1500); }
+function sembunyi() { terbuka = kotor = false; $('#layar').hidden = true; $('#layar').innerHTML = ''; warnaBar(); simpanDraf(null); if (muatUlang) setTimeout(() => location.reload(), 1500); }
 function tutup() { if (!terbuka) return; sembunyi(); try { if (history.state?.l) history.back(); } catch {} }
 const lepas = async () => !kotor || tanya('Perubahan di catatan ini belum disimpan. Lanjut tanpa menyimpan?', 'Lanjut', 'Kembali');
 const tutupAman = async () => { if (!kotor || await tanya('Isian ini belum disimpan. Buang saja?', 'Buang', 'Lanjut mengisi')) tutup(); };
@@ -229,7 +232,7 @@ let kini = null; // { k, x } yang sedang diisi
 let foto = null; // foto nota yang baru dipilih, belum disimpan
 function isian(k, x = {}) {
   kini = { k, x }; foto = null;
-  buka((x.id ? 'Ubah: ' : 'Catat: ') + F[k].judul, `<form novalidate>${F[k].isi(x)}${kaki(x.id)}</form>`);
+  buka((x.id ? 'Ubah: ' : 'Catat: ') + F[k].judul, `<form novalidate>${F[k].isi(x)}${kaki(x.id)}</form>`, k);
   F[k].hidup(F[k].baca(nilai()));
   if (k === 'panen' && fotoAktif && x.id) antrean().then(a => { if (kini.x === x && a.some(y => y.panenId === x.id) && $('#fotoket')) $('#fotoket').textContent = 'Foto tersimpan di HP ini dan menunggu dikirim.'; });
 }
