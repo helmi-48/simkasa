@@ -26,7 +26,7 @@ function tanya(teks, ya, tidak = 'Batal') {
   const d = $('#tanya'), [a, b] = d.querySelectorAll('button');
   d.querySelector('p').textContent = teks; a.textContent = ya; b.textContent = tidak; d.returnValue = '';
   d.showModal();
-  return new Promise(r => { a.onclick = () => d.close('ya'); b.onclick = () => d.close('tidak'); d.onclose = () => { if (!d.open) r(d.returnValue === 'ya'); }; // abaikan kabar tutup dari pertanyaan sebelumnya });
+  return new Promise(r => { a.onclick = () => d.close('ya'); b.onclick = () => d.close('tidak'); d.onclose = () => { if (!d.open) r(d.returnValue === 'ya'); }; }); // kabar tutup dari pertanyaan sebelumnya diabaikan
 }
 
 /* ---------- gambar tandan ---------- */
