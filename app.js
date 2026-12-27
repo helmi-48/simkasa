@@ -244,6 +244,7 @@ async function pilihFoto(f) {
 }
 const kirimFoto = async () => { if (S.tahap !== 'siap' || !api?.token) return; const g = await kirim(api.token, (id, f) => api.ubah('panen', id, { foto: f })); if (g) pesan(g); };
 function pulihDraf() {
+  if (terbuka) return; // isian yang sedang dibuka jangan ditimpa
   let d; try { d = JSON.parse(localStorage.getItem('simkasa-draf')); } catch {}
   if (!d || !F[d.k]) return;
   const x = d.id ? S[d.k].find(y => y.id === d.id && !y.hapus) : {};
